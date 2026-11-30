@@ -2,7 +2,7 @@
 
 Asistente RAG para explicar una diferencia entre el reporte de pedidos brutos y el dashboard de ventas netas de una tienda ficticia. La conciliación usa tres pedidos de ejemplo. Cada ajuste incluye un extracto del diccionario de métricas.
 
-[Demo de KPI Claro](https://kpi-claro.7p4s9m95v5pym.us-east-2.cs.amazonlightsail.com/) · [Historial de despliegues](https://github.com/iovargasjeff/kpi-claro/actions/workflows/ci-cd.yml)
+[Demo de KPI Claro](https://kpi-claro.7p4s9m95v5pym.us-east-2.cs.amazonlightsail.com/) · [Despliegue automático verificado](https://github.com/iovargasjeff/kpi-claro/actions/runs/46444791738)
 
 ## Ejecutar en local
 

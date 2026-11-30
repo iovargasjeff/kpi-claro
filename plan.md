@@ -52,10 +52,11 @@ La app calcula estos importes en Python a partir de un archivo JSON con los tres
 
 ### 4. Automatizar el despliegue en AWS
 
-- [ ] Crear un servicio de contenedores en Lightsail con un nodo. Empezar con Nano y comprobar el consumo de memoria al cargar el índice. Configurar el endpoint público HTTPS de Lightsail y usar `/health` como comprobación de disponibilidad. Nano figura desde 7 USD al mes por nodo. Confirmar el precio en AWS al aprovisionar. [Precios de Lightsail](https://aws.amazon.com/lightsail/pricing/) · [Despliegues de contenedores en Lightsail](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-container-services-deployments.html)
-- [ ] Configurar un rol IAM de despliegue para GitHub Actions mediante OIDC, limitado al repositorio y a `main`. Guardar `GEMINI_API_KEY` en los secretos de GitHub Actions e inyectarla como variable de entorno del contenedor durante el despliegue. Restringir el acceso a la configuración de Lightsail y evitar registrar los valores del despliegue. [OIDC de GitHub Actions en AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
-- [ ] Tras superar las pruebas en `main`, construir la imagen con una etiqueta basada en el SHA del commit, subirla con AWS CLI y `lightsailctl`, y crear una revisión de despliegue. Esperar a que la revisión quede activa y comprobar `GET /health` desde su URL pública. Conservar la referencia del último despliegue funcional para revertir si hace falta. [Gestión de contenedores en Lightsail](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-container-services.html) · [Comando de despliegue de AWS CLI](https://docs.aws.amazon.com/cli/latest/reference/lightsail/create-container-service-deployment.html)
-- [ ] Verificar desde una ventana privada el repositorio y la demo. Añadir al README la URL pública, el enlace a una ejecución exitosa del despliegue y el resultado de la evaluación.
+- [x] Aprovisionar un nodo Lightsail Nano en `us-east-2`, con HTTPS y `/health`. AWS mostró un precio base de USD 7 al mes para el nodo.
+- [x] Configurar el rol IAM de GitHub Actions mediante OIDC, restringido al repositorio y a `main`. [OIDC de GitHub Actions en AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
+- [ ] Guardar `GEMINI_API_KEY` como secreto de GitHub Actions y desplegar la revisión con generación habilitada.
+- [x] Publicar automáticamente la imagen etiquetada con el SHA tras las pruebas de `main`, comprobar la revisión activa por HTTPS y registrar la referencia de la imagen en GitHub Actions. [Ejecución exitosa](https://github.com/iovargasjeff/kpi-claro/actions/runs/46444791738)
+- [x] Publicar en el README la URL pública, la ejecución exitosa y el resultado de evaluación de la recuperación.
 
 ## Criterios de cierre
 
