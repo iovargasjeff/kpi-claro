@@ -7,6 +7,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ app/
 COPY data/ data/
 COPY docs/kpis/ docs/kpis/
+COPY docs/logistica/ docs/logistica/
 
 USER 65532:65532
 EXPOSE 8080

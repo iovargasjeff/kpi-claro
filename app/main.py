@@ -12,6 +12,7 @@ from httpx import RequestError
 from pydantic import BaseModel, Field, ValidationError
 
 from app.generation import generate
+from app.logistics import DEFAULTS, evidence_for, load_dashboard
 from app.reconciliation import load_case
 from app.retrieval import Corpus
 
@@ -30,6 +31,12 @@ class Question(BaseModel):
     question: str = Field(min_length=1, max_length=500)
 
 
+class LogisticsQuestion(Question):
+    baseline: str = DEFAULTS["baseline"]
+    current: str = DEFAULTS["current"]
+    state: str = DEFAULTS["state"]
+
+
 def reserve_generation():
     now = monotonic()
     with generation_lock:
@@ -42,6 +49,11 @@ def reserve_generation():
 
 @app.get("/", include_in_schema=False)
 def home():
+    return FileResponse(Path(__file__).with_name("logistics.html"))
+
+
+@app.get("/caso-original", include_in_schema=False)
+def original_case():
     return FileResponse(Path(__file__).with_name("index.html"))
 
 
@@ -56,6 +68,30 @@ def get_case():
     return {**case, "fuentes": corpus.sources(source_ids)}
 
 
+@app.get("/api/logistics")
+def logistics_dashboard(baseline: str = DEFAULTS["baseline"], current: str = DEFAULTS["current"], state: str = DEFAULTS["state"]):
+    try:
+        return load_dashboard(baseline, current, state)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@app.post("/api/logistics/ask")
+def ask_logistics(payload: LogisticsQuestion):
+    question = payload.question.strip()
+    if not question:
+        raise HTTPException(422, "Escribe una pregunta.")
+    dashboard = logistics_dashboard(payload.baseline, payload.current, payload.state)
+    sources = evidence_for(question, dashboard)
+    if not sources:
+        return {"answer": NO_EVIDENCE, "sources": [], "mode": "insufficient"}
+    if not os.getenv("GEMINI_API_KEY"):
+        return {"answer": sources[0]["text"], "sources": sources, "mode": "calculated"}
+    selection = {"mes_base": payload.baseline, "mes_de_análisis": payload.current, "destino": dashboard["state_name"]}
+    reply = answer_from_model(question, selection, sources, logistics=True)
+    return {**reply, "mode": "rag" if reply["sources"] else "insufficient"}
+
+
 @app.post("/api/ask")
 def ask(payload: Question):
     question = payload.question.strip()
@@ -67,14 +103,19 @@ def ask(payload: Question):
         return {"answer": NO_EVIDENCE, "sources": []}
 
     api_key = os.getenv("GEMINI_API_KEY")
-    model = os.getenv("GEMINI_MODEL") or "gemini-3.8-flash"
     if not api_key:
         return {"answer": "La generación requiere una clave de Gemini. Puedes consultar los extractos recuperados.", "sources": candidate_sources}
 
+    return answer_from_model(question, case, candidate_sources)
+
+
+def answer_from_model(question, context, candidate_sources, *, logistics=False):
+    model = os.getenv("GEMINI_MODEL") or "gemini-3.8-flash"
+
     reserve_generation()
     try:
-        with genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=18000)) as client:
-            answer = generate(client, model, question, case, candidate_sources)
+        with genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options=types.HttpOptions(timeout=18000)) as client:
+            answer = generate(client, model, question, context, candidate_sources, logistics=logistics)
     except errors.APIError as error:
         if error.code == 429:
             raise HTTPException(429, "Se agotó temporalmente la cuota del generador. Intenta más tarde.") from error
@@ -84,6 +125,6 @@ def ask(payload: Question):
 
     if not answer.supported or not answer.answer.strip() or not answer.citations:
         return {"answer": NO_EVIDENCE, "sources": []}
-    if any(index < 1 or index > len(candidate_sources) for index in answer.citations):
+    if any(index < 1 or index > len(candidate_sources) for index in answer.citations) or (logistics and 1 not in answer.citations):
         return {"answer": NO_EVIDENCE, "sources": []}
     return {"answer": answer.answer, "sources": [candidate_sources[index - 1] for index in dict.fromkeys(answer.citations)]}

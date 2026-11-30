@@ -13,7 +13,8 @@ class ApiTest(unittest.TestCase):
         self.client = TestClient(app)
 
     def test_case_exposes_sources_for_each_adjustment(self):
-        self.assertIn("Investigar diferencia", self.client.get("/").text)
+        self.assertIn("Investiga los retrasos de entrega", self.client.get("/").text)
+        self.assertIn("Investigar diferencia", self.client.get("/caso-original").text)
         case = self.client.get("/api/case").json()
         self.assertEqual(case["diferencia"], 66000)
         sources = {source["id"] for source in case["fuentes"]}

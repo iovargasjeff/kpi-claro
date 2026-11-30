@@ -1,65 +1,32 @@
-# KPI Claro · Plan de desarrollo
+# KPI Claro · Plan de desarrollo con datos de Olist
 
 ## Objetivo
 
-Construir una aplicación RAG en español para investigar discrepancias entre reportes de una tienda ficticia. La demo abre con una diferencia de **S/ 660** entre el reporte de pedidos y el dashboard de ventas netas. El usuario reconstruye la diferencia con los pedidos de ejemplo y consulta las políticas que explican cada ajuste. El código estará en un repositorio público de GitHub y la demo se desplegará automáticamente en AWS.
+Investigar cambios en el desempeño de entregas de un comercio electrónico real. El analista compara meses, identifica qué estados aportaron al cambio, revisa la brecha entre preparación y tránsito y comprueba su relación con las calificaciones. El asistente RAG explica el resultado con evidencia del dataset y del diccionario de métricas.
 
-## Caso de la demo · ¿Dónde quedaron S/ 660?
+## Caso de la demo
 
-La pantalla compara **S/ 1 500 en pedidos brutos** con **S/ 840 en ventas netas** para el mismo período. Todos los importes del caso se expresan sin IGV. Al pulsar **Investigar diferencia**, el usuario ve tres pedidos y puede abrir el extracto de la política que explica cada ajuste.
+La vista inicial compara febrero y marzo de 2018. En todo Brasil, los retrasos aumentaron de 926 a 1 328. Minas Gerais aportó 109 retrasos adicionales y São Paulo 87. Río de Janeiro tuvo una tasa de 34,5 % en marzo y su cantidad de atrasos bajó de 299 a 298. Se puede cambiar el mes o seleccionar un estado para investigar sus indicadores.
 
-| Pedido | Importe bruto | Ajuste aplicado | Importe neto |
-| --- | ---: | --- | ---: |
-| P-101 | S/ 720 | S/ 60 de descuento | S/ 660 |
-| P-102 | S/ 480 | S/ 480 de devolución total | S/ 0 |
-| P-103 | S/ 300 | S/ 120 de devolución parcial | S/ 180 |
-| **Total** | **S/ 1 500** | **S/ 660 de ajustes** | **S/ 840** |
+El traslado desde la entrega al transportista hasta la entrega al cliente presenta la mayor brecha de medianas en el caso nacional de marzo. Entre pedidos con calificación, el 67,7 % de los tardíos recibió una o dos estrellas frente al 10,5 % de los puntuales. El análisis muestra asociaciones observadas. [Dataset oficial de Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
 
-La app calcula estos importes en Python a partir de un archivo JSON con los tres pedidos. El RAG recupera las reglas de ventas netas y devoluciones y las usa para explicar por qué cada ajuste se aplica. El usuario puede preguntar «¿Por qué P-103 todavía aporta a ventas netas?» y abrir la regla de devoluciones parciales. Ante «¿Cuál fue el presupuesto publicitario de abril?», la app indica que el corpus carece de ese dato.
+## Implementación y evaluación
 
-## Alcance y arquitectura
+- [x] Vincular las tablas de pedidos, clientes y reseñas. Publicar un script reproducible, la atribución y la huella del archivo original. Cargar solo agregados en el contenedor.
+- [x] Calcular indicadores por mes de compra con SQLite. Validar que los aportes por estado sumen el cambio nacional y que cada indicador use su denominador.
+- [x] Crear un panel con filtros interactivos, evolución mensual, aportes por estado, tiempos por etapa y calificaciones.
+- [x] Recuperar los indicadores de cada consulta junto a sus definiciones. Validar citas y abstenerse ante preguntas sin respaldo. Con Gemini configurado, enviar los fragmentos y filtros al modelo. El asistente puede mostrar los cálculos directamente mientras se configura la clave.
+- [x] Preparar 12 consultas con respuestas esperadas y ejecutar las pruebas sin credenciales en GitHub Actions.
+- [ ] Ejecutar la comparación con Gemini real, con y sin evidencia recuperada. Registrar exactitud, abstenciones y respaldo de las citas.
 
-| Componente | Decisión |
-| --- | --- |
-| Corpus | Seis documentos Markdown propios sobre ventas netas, margen bruto, ticket promedio, devoluciones, pedidos válidos y cierre. Cada métrica tendrá fórmula, exclusiones y ejemplo. |
-| Recuperación | Python y scikit-learn. Indexar por sección al iniciar la aplicación y ordenar fragmentos con TF‑IDF y similitud coseno. Recuperar hasta tres secciones y calibrar el umbral con las preguntas de prueba. |
-| Cálculo | Tres pedidos versionados en `data/caso-cierre.json`. Calcular totales y ajustes en Python con importes en céntimos. Mostrar los montos calculados desde el servidor. |
-| Generación | API de Gemini desde el servidor, con el modelo configurable. Enviar la pregunta, los extractos recuperados y el detalle calculado del caso cuando corresponda. Validar los identificadores de cita y devolver un mensaje de evidencia insuficiente cuando corresponda. |
-| Interfaz | FastAPI y una página HTML con el comparativo de reportes, un botón para investigar, la tabla de pedidos y el panel de preguntas y fuentes. Exponer `GET /`, `POST /api/ask` y `GET /health`. |
-| Publicación | Repositorio público `kpi-claro`, un contenedor Docker Linux y una URL pública HTTPS en Amazon Lightsail Container Service. |
+## Repositorio y despliegue
 
-## Fases de trabajo
+- [x] Mantener público el [repositorio GitHub](https://github.com/iovargasjeff/kpi-claro) y documentar el dataset, las consultas y la ejecución local. Conservar el caso anterior en `/caso-original`.
+- [x] Reutilizar Lightsail Nano en `us-east-2` y el rol IAM con OIDC para `main`. Guardar la región, el ARN del rol y el nombre del servicio en las variables de GitHub.
+- [x] Configurar el flujo que construye la imagen por commit, ejecuta las pruebas, despliega y verifica la revisión y el cálculo en el endpoint público.
+- [ ] Activar la generación con `GEMINI_API_KEY` en GitHub Actions y verificar una respuesta generada de extremo a extremo.
+- [ ] Invitar a integrantes y agregar la licencia acordada para el código del equipo. Los datos de Olist tienen licencia CC BY-NC-SA 4.0.
 
-### 1. Crear el repositorio público
+## Criterios de entrega
 
-- [x] Crear [iovargasjeff/kpi-claro](https://github.com/iovargasjeff/kpi-claro) con visibilidad pública e inicializar `main` con `README.md`, `.gitignore`, `.env.example` e instrucciones de arranque.
-- [ ] Invitar a los integrantes y agregar la licencia que acuerde el equipo.
-- [ ] Organizar el trabajo en ramas y pull requests. Reservar `app/` para la aplicación, `docs/kpis/` para el corpus, `tests/` para la evaluación y `.github/workflows/` para la automatización.
-
-### 2. Desarrollar la aplicación
-
-- [x] Escribir el corpus y el archivo de pedidos. Dar a cada sección un identificador estable y enlazable.
-- [x] Implementar la conciliación del caso y el flujo **Investigar diferencia**, con las reglas que sustentan los ajustes.
-- [x] Implementar la recuperación y la integración con Gemini. Validar referencias y manejar contexto insuficiente, errores de conexión y cuota agotada.
-- [x] Implementar la página y contenerizarla. Limitar el tamaño de las preguntas y la frecuencia de generación.
-
-### 3. Evaluar el resultado
-
-- [x] Preparar 12 consultas. El índice recuperó la sección esperada entre los tres primeros resultados en 9 de 9 consultas respondibles y descartó candidatos en 3 de 3 consultas sin respaldo.
-- [ ] Verificar que pedidos y ajustes cuadren con los dos reportes, incluidos los casos de devolución total y parcial. Comprobar que cada ajuste abre su fuente y que las explicaciones coinciden con los importes calculados.
-- [ ] Verificar que las citas sostengan las respuestas y que los tres casos sin respaldo se abstengan. Ejecutar las pruebas en GitHub Actions con el generador simulado y probar manualmente al menos una respuesta con Gemini real.
-- [ ] Comparar Gemini con y sin documentos sobre las mismas 12 consultas. Dar a ambas variantes el mismo detalle calculado del caso y la misma pauta de evaluación. Permitir que la variante sin documentos responda con su conocimiento general y registrar si acierta las reglas de esta tienda o hace suposiciones. Medir exactitud y abstenciones en ambas variantes y comprobar si las citas del RAG respaldan lo afirmado. Publicar la tabla de resultados y un ejemplo representativo en el README.
-
-### 4. Automatizar el despliegue en AWS
-
-- [x] Aprovisionar un nodo Lightsail Nano en `us-east-2`, con HTTPS y `/health`. AWS mostró un precio base de USD 7 al mes para el nodo.
-- [x] Configurar el rol IAM de GitHub Actions mediante OIDC, restringido al repositorio y a `main`. [OIDC de GitHub Actions en AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
-- [ ] Guardar `GEMINI_API_KEY` como secreto de GitHub Actions y desplegar la revisión con generación habilitada.
-- [x] Publicar automáticamente la imagen etiquetada con el SHA tras las pruebas de `main`, comprobar la revisión activa por HTTPS y registrar la referencia de la imagen en GitHub Actions. [Ejecución exitosa](https://github.com/iovargasjeff/kpi-claro/actions/runs/46444791738)
-- [x] Publicar en el README la URL pública, la ejecución exitosa y el resultado de evaluación de la recuperación.
-
-## Criterios de cierre
-
-- El repositorio es público e incluye instrucciones para ejecutar la app en local.
-- La demo abre por HTTPS, permite reconstruir la diferencia de S/ 660, enlaza las reglas que respaldan los ajustes y se abstiene ante una consulta sin evidencia.
-- Un cambio integrado en `main` supera las pruebas y llega automáticamente a la demo pública, con evidencia en GitHub Actions.
+El panel permite explorar casos con datos reales y reproducir las cifras desde el dataset público. El asistente vincula sus afirmaciones con resultados y definiciones concretos. Un cambio en `main` pasa las pruebas y activa el despliegue automatizado en AWS. La evaluación documenta el resultado de cada variante, incluida la diferencia entre calcular y generar una explicación.

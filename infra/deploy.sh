@@ -44,6 +44,9 @@ printf 'Imagen publicada: `%s`\nImagen activa anterior: `%s`\n' "$image" "$previ
 for _ in {1..60}; do
     active=$(aws lightsail get-container-services --service-name "$SERVICE" --query 'containerServices[0].currentDeployment.containers.app.image' --output text)
     if [[ $active == "$image" ]] && curl --fail --silent --max-time 8 "${url%/}/health" | jq -e --arg revision "$revision" '.status == "ok" and .revision == $revision' > /dev/null; then
+        if [[ -z ${ROLLBACK_IMAGE:-} ]]; then
+            curl --fail --silent --max-time 8 "${url%/}/api/logistics" | jq -e '.current.late - .baseline.late == 402' > /dev/null
+        fi
         printf '\nDemo verificada: %s\nRevisión: `%s`\n' "$url" "$revision" >> "$GITHUB_STEP_SUMMARY"
         exit 0
     fi

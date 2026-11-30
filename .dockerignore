@@ -7,4 +7,6 @@
 !docs/
 !docs/kpis/
 !docs/kpis/**
+!docs/logistica/
+!docs/logistica/**
 **/__pycache__/

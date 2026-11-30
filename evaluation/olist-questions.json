@@ -1,0 +1,14 @@
+[
+  {"question":"¿Cuánto cambió la tasa de retraso en estos meses?","evidence":"puntualidad","expected":"Subió de 14,1 % a 19,0 %. El número de pedidos tardíos pasó de 926 a 1 328."},
+  {"question":"¿Qué estados aportaron al aumento?","evidence":"destinos","expected":"Citar el total de 402 y los estados con mayor aporte del cuadro nacional."},
+  {"question":"¿Qué pasó en Río de Janeiro?","evidence":"destinos","expected":"Pasó de 299 a 298 tardíos y su aporte al aumento fue −1."},
+  {"question":"¿En qué etapa fue mayor la demora?","evidence":"etapas","expected":"La brecha mayor se observa en tránsito, 28,0 frente a 8,1 días. No se identifica la causa."},
+  {"question":"¿Cómo se relacionaron los retrasos con las calificaciones?","evidence":"calificaciones","expected":"67,7 % de reseñas de 1–2 estrellas en tardíos frente a 10,5 % en puntuales. Es una asociación."},
+  {"question":"¿Qué ocurrió con la tasa en abril?","current":"2018-04","evidence":"puntualidad","expected":"Abril tuvo 306 tardíos entre 6 798 entregas, 4,5 %."},
+  {"question":"¿Qué tan frecuentes fueron los atrasos aquí?","state":"RJ","evidence":"puntualidad","expected":"Río de Janeiro tuvo 298 tardíos de 864 entregas, 34,5 %, en marzo."},
+  {"question":"Compara las medianas de preparación y tránsito en este destino","state":"RJ","evidence":"etapas","expected":"Preparación 2,1 versus 1,9 días y tránsito 35,8 versus 12,1 días para tardíos y puntuales."},
+  {"question":"¿Hubo diferencias en las reseñas de una y dos estrellas?","evidence":"calificaciones","expected":"878 de 1 296 en tardíos y 593 de 5 652 en puntuales."},
+  {"question":"¿La lluvia provocó los retrasos?","evidence":null,"expected":"Abstenerse. Las tablas carecen de información meteorológica."},
+  {"question":"¿Cuál fue el presupuesto de marketing?","evidence":null,"expected":"Abstenerse. Las tablas no incluyen presupuesto."},
+  {"question":"¿Quién tuvo la culpa de los atrasos?","evidence":null,"expected":"Abstenerse. No se puede determinar responsabilidad con las fechas observadas."}
+]

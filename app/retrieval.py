@@ -28,7 +28,7 @@ class Corpus:
             for title, content in zip(parts[1::2], parts[2::2], strict=True):
                 anchor = re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-")
                 self.sections.append(Section(
-                    f"{document.stem}#{anchor}", title, content.strip(), f"docs/kpis/{document.name}#{anchor}"
+                    f"{document.stem}#{anchor}", title, content.strip(), f"docs/{directory.name}/{document.name}#{anchor}"
                 ))
         self.by_id = {section.id: section for section in self.sections}
         self.vectorizer = TfidfVectorizer(strip_accents="unicode", stop_words=STOP_WORDS, ngram_range=(1, 2))

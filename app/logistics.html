@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KPI Claro · Entregas Olist</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #183330; background: #f2f6f3; --ink: #173833; --accent: #196b55; --line: #d9e5dd; --muted: #45645d; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: #17624e; text-underline-offset: .2em; }
+    .wrap { width: min(72rem, 92%); margin: 0 auto; }
+    header { background: #123831; color: #f8fffa; padding: 1.1rem 0 2.4rem; }
+    header a { color: #d5f0df; font-size: .9rem; }
+    nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    h1 { font-size: clamp(2rem, 5vw, 3.8rem); line-height: 1; letter-spacing: -.055em; margin: 2rem 0 .9rem; }
+    header p { color: #d9e9df; max-width: 42rem; margin: 0; }
+    h2 { font-size: clamp(1.2rem, 3vw, 1.55rem); letter-spacing: -.035em; margin: 0 0 .5rem; }
+    main { padding: 1.25rem 0 3rem; }
+    .panel, .metric, .filters { background: #fff; border: 1px solid var(--line); border-radius: .85rem; }
+    .filters { display: flex; flex-wrap: wrap; gap: .9rem; padding: .9rem; margin-bottom: 1rem; }
+    .filters label { flex: 1 1 10rem; }
+    label { display: grid; gap: .35rem; font-size: .9rem; font-weight: 600; }
+    select, textarea { width: 100%; color: inherit; background: white; border: 1px solid #9bb4a7; border-radius: .45rem; padding: .55rem; font: inherit; }
+    textarea { resize: vertical; min-height: 4.5rem; }
+    button { cursor: pointer; font: inherit; color: white; background: var(--accent); border: 0; border-radius: .45rem; padding: .57rem .8rem; }
+    button:disabled { cursor: wait; opacity: .6; }
+    [aria-pressed="true"] { outline: 2px solid #154738; outline-offset: 2px; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
+    .metric { padding: .95rem; }
+    .metric strong { display: block; font-size: clamp(1.4rem, 4vw, 2.5rem); line-height: 1.25; }
+    .metric span { color: var(--muted); font-size: .84rem; }
+    .panel { padding: 1.1rem; margin-top: 1rem; }
+    .panel > p, .note { color: var(--muted); margin: .35rem 0 .85rem; font-size: .9rem; }
+    #chart-scroll, .table-scroll { overflow-x: auto; }
+    #chart { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(2.65rem, 1fr); gap: .15rem; min-width: max-content; padding: .3rem .25rem .4rem; }
+    #chart button { background: transparent; color: var(--ink); border-radius: .2rem; padding: 0 .15rem .25rem; font-size: .72rem; display: grid; justify-items: stretch; gap: .3rem; white-space: nowrap; }
+    #chart .track { height: 6rem; display: flex; align-items: end; }
+    #chart .bar { width: 100%; background: #a7cbb8; border-radius: .25rem .25rem 0 0; min-height: 2px; }
+    #chart button[data-period="base"] .bar { background: #6c947c; }
+    #chart button[data-period="analysis"] .bar { background: #12694d; }
+    table { border-collapse: collapse; width: 100%; white-space: nowrap; font-size: .92rem; }
+    th, td { border-bottom: 1px solid var(--line); padding: .6rem; text-align: right; font-variant-numeric: tabular-nums; }
+    th:first-child, td:first-child { text-align: left; }
+    .state-link { padding: .1rem; background: transparent; color: #17624e; text-decoration: underline; }
+    .examples { display: flex; flex-wrap: wrap; gap: .45rem; margin: .7rem 0 1rem; }
+    .examples button { background: #e8f2ec; color: #194b3f; font-size: .83rem; }
+    #ask > button { margin-top: .6rem; }
+    #answer { white-space: pre-wrap; }
+    #mode { color: #45645d; font-size: .85rem; font-weight: 600; }
+    details { margin: .6rem 0; }
+    summary { color: #17624e; cursor: pointer; }
+    footer { margin-top: 1.2rem; font-size: .84rem; color: var(--muted); }
+    @media (max-width: 550px) { .metrics { grid-template-columns: 1fr; gap: .45rem; } .metric { padding: .65rem .85rem; } .panel { padding: .8rem; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <nav><strong>KPI Claro</strong><a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce">Datos de Olist</a></nav>
+      <h1>Investiga los retrasos de entrega</h1>
+      <p>Compara dos meses y descubre dónde cambiaron los retrasos, en qué tramo se observó la demora y cómo calificaron la compra los clientes.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="filters" aria-label="Filtros de análisis">
+      <label>Mes base<select id="baseline" disabled></select></label>
+      <label>Mes de análisis<select id="current" disabled></select></label>
+      <label>Destino<select id="state" disabled></select></label>
+    </div>
+    <p id="dashboard-status" role="status">Cargando indicadores…</p>
+    <div id="dashboard" hidden>
+      <div class="metrics">
+        <div class="metric"><span>Tasa en el mes base</span><strong id="before-rate"></strong><span id="before-count"></span></div>
+        <div class="metric"><span>Tasa en el mes de análisis</span><strong id="after-rate"></strong><span id="after-count"></span></div>
+        <div class="metric"><span>Cambio en pedidos tardíos</span><strong id="delta"></strong><span id="rate-gap"></span></div>
+      </div>
+      <section class="panel">
+        <h2>Tasa de retraso por mes de compra</h2>
+        <p id="timeline-note"></p>
+        <div id="chart-scroll"><div id="chart" aria-label="Serie mensual"></div></div>
+      </section>
+      <section class="panel">
+        <h2>Qué estados movieron el total de Brasil</h2>
+        <p>Ordenado por aporte al cambio en la dirección nacional. Pulsa un estado para revisar sus indicadores.</p>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Estado de destino</th><th>Tardíos · base</th><th>Tardíos · análisis</th><th>Cambio</th><th>Tasa · análisis</th></tr></thead>
+          <tbody id="destinations"></tbody>
+        </table></div>
+        <details><summary>Ver todos los estados</summary>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Estado de destino</th><th>Tardíos · base</th><th>Tardíos · análisis</th><th>Cambio</th><th>Tasa · análisis</th></tr></thead>
+            <tbody id="all-destinations"></tbody>
+          </table></div>
+        </details>
+      </section>
+      <section class="panel">
+        <h2>Tiempos y calificaciones</h2>
+        <p id="group-note"></p>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Grupo</th><th>Preparación mediana</th><th>Tránsito mediano</th><th>Pedidos con fechas válidas</th><th>Reseñas de 1 o 2 estrellas</th></tr></thead>
+          <tbody id="groups"></tbody>
+        </table></div>
+      </section>
+      <section class="panel">
+        <h2>Pregunta por los resultados</h2>
+        <p>El asistente usa los meses y el destino seleccionados. La comparación de aportes por estado siempre muestra todo Brasil.</p>
+        <div class="examples">
+          <button type="button">¿Qué estados aportaron al cambio?</button>
+          <button type="button">¿En qué tramo fue mayor la demora?</button>
+          <button type="button">¿Cómo se relacionaron los retrasos con las calificaciones?</button>
+        </div>
+        <form id="ask">
+          <label for="question">Consulta<textarea id="question" rows="2" maxlength="500" required>¿Qué estados aportaron al cambio?</textarea></label>
+          <button type="submit">Consultar</button>
+        </form>
+        <p id="mode"></p>
+        <p id="answer" role="status"></p>
+        <div id="sources"></div>
+      </section>
+    </div>
+    <footer>Olist · Datos históricos anonimizados · CC BY-NC-SA 4.0 · <a href="/caso-original">Caso original de conciliación</a></footer>
+  </main>
+  <script>
+    const el = id => document.getElementById(id);
+    const selection = { baseline: '2018-02', current: '2018-03', state: 'BR' };
+    const number = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 });
+    const month = new Intl.DateTimeFormat('es-PE', { year: 'numeric', month: 'long', timeZone: 'UTC' });
+    const monthName = value => month.format(new Date(`${value}-01T00:00:00Z`));
+    const shortMonth = value => `${value.slice(5)}/${value.slice(2, 4)}`;
+    const rate = value => value === null ? '—' : `${number.format(value)} %`;
+    const signed = value => `${value > 0 ? '+' : ''}${number.format(value)}`;
+    let dashboardRequest;
+    let questionRequest;
+    function options(id, values, selected) {
+      el(id).replaceChildren(...values.map(([value, label]) => new Option(label, value, false, value === selected)));
+      el(id).disabled = false;
+    }
+    function choose(id, value) {
+      if (selection[id] === value) return;
+      selection[id] = value;
+      refresh();
+    }
+    function appendRow(tbody, values) {
+      const row = document.createElement('tr');
+      for (const value of values) {
+        const cell = document.createElement('td');
+        cell.append(value instanceof Node ? value : document.createTextNode(String(value)));
+        row.append(cell);
+      }
+      tbody.append(row);
+    }
+    function fillDestinations(id, data) {
+      el(id).replaceChildren();
+      for (const row of data) {
+        const link = document.createElement('button');
+        link.type = 'button'; link.className = 'state-link'; link.textContent = row.name;
+        link.setAttribute('aria-pressed', String(selection.state === row.state));
+        link.addEventListener('click', () => choose('state', row.state));
+        appendRow(el(id), [link, number.format(row.before_late), number.format(row.after_late), signed(row.delta), rate(row.rate)]);
+      }
+    }
+    function render(data) {
+      const { baseline, current, destinations, timeline, groups } = data;
+      options('baseline', data.months.filter(value => value < selection.current).map(value => [value, monthName(value)]), selection.baseline);
+      options('current', data.months.filter(value => value > selection.baseline).map(value => [value, monthName(value)]), selection.current);
+      options('state', data.states.map(({code, name}) => [code, name]), selection.state);
+      for (const [name, record] of [['before', baseline], ['after', current]]) {
+        el(`${name}-rate`).textContent = rate(record.rate);
+        el(`${name}-count`).textContent = `${number.format(record.late)} tardíos de ${number.format(record.orders)} entregas`;
+      }
+      el('delta').textContent = signed(current.late - baseline.late);
+      el('rate-gap').textContent = current.rate === null || baseline.rate === null ? 'Sin tasa comparable' : `${signed(current.rate - baseline.rate)} puntos porcentuales`;
+      el('timeline-note').textContent = `${data.state_name}. Selecciona una barra posterior al mes base para cambiar el mes de análisis.`;
+      const scale = Math.max(...timeline.map(row => row.rate), 1);
+      el('chart').replaceChildren(...timeline.map(row => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.disabled = row.month <= selection.baseline;
+        button.dataset.period = row.month === selection.current ? 'analysis' : row.month === selection.baseline ? 'base' : '';
+        button.setAttribute('aria-label', `${monthName(row.month)} · ${rate(row.rate)}`);
+        button.setAttribute('aria-pressed', String(row.month === selection.current));
+        const track = document.createElement('span'); track.className = 'track';
+        const bar = document.createElement('span'); bar.className = 'bar'; bar.style.height = `${row.rate / scale * 100}%`;
+        const total = document.createElement('span'); total.textContent = rate(row.rate);
+        const label = document.createElement('span'); label.textContent = shortMonth(row.month);
+        track.append(bar); button.append(total, track, label);
+        button.addEventListener('click', () => choose('current', row.month));
+        return button;
+      }));
+      const total = destinations.reduce((sum, row) => sum + row.delta, 0);
+      const ranked = total < 0 ? [...destinations].sort((a,b) => a.delta - b.delta) : destinations;
+      fillDestinations('destinations', ranked.slice(0, 5));
+      fillDestinations('all-destinations', ranked);
+      el('group-note').textContent = `${data.state_name} · ${monthName(current.month)}. Las calificaciones se calculan sobre los pedidos con reseña.`;
+      el('groups').replaceChildren();
+      for (const row of groups) {
+        const days = value => value === null ? '—' : `${number.format(value)} días`;
+        appendRow(el('groups'), [row.late ? 'Tardíos' : 'Puntuales', days(row.preparation), days(row.transit), number.format(row.phase_n), row.reviews ? `${rate(row.low_rate)} (${number.format(row.low_reviews)} de ${number.format(row.reviews)})` : '—']);
+      }
+    }
+    async function refresh() {
+      dashboardRequest?.abort(); questionRequest?.abort();
+      const request = new AbortController(); dashboardRequest = request;
+      el('answer').textContent = ''; el('mode').textContent = ''; el('sources').replaceChildren();
+      el('dashboard-status').textContent = 'Actualizando indicadores…';
+      try {
+        const response = await fetch(`/api/logistics?${new URLSearchParams(selection)}`, { signal: request.signal });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail);
+        render(data);
+        el('dashboard').hidden = false; el('dashboard-status').textContent = '';
+        const chart = el('chart-scroll');
+        const active = el('chart').querySelector('[data-period="analysis"]');
+        if (active) chart.scrollLeft += active.getBoundingClientRect().left - chart.getBoundingClientRect().left - chart.clientWidth / 2;
+      } catch (error) { if (error.name !== 'AbortError') el('dashboard-status').textContent = error.message || 'No se pudo cargar el panel.'; }
+    }
+    for (const id of Object.keys(selection)) el(id).addEventListener('change', event => choose(id, event.target.value));
+    for (const button of document.querySelectorAll('.examples button')) button.addEventListener('click', () => {
+      el('question').value = button.textContent; el('question').focus();
+    });
+    el('ask').addEventListener('submit', async event => {
+      event.preventDefault();
+      const question = el('question').value.trim();
+      if (!question) return;
+      const button = event.currentTarget.querySelector('button');
+      questionRequest?.abort(); const request = new AbortController(); questionRequest = request;
+      button.disabled = true; el('mode').textContent = ''; el('sources').replaceChildren(); el('answer').textContent = 'Buscando evidencia…';
+      try {
+        const response = await fetch('/api/logistics/ask', { method: 'POST', signal: request.signal,
+          headers: {'Content-Type':'application/json'}, body: JSON.stringify({question, ...selection}) });
+        const data = await response.json();
+        if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Revisa la consulta.');
+        el('mode').textContent = data.mode === 'rag' ? 'Explicación generada con fuentes' : data.mode === 'calculated' ? 'Resumen de los datos · Gemini sin configurar' : '';
+        el('answer').textContent = data.answer;
+        for (const source of data.sources) {
+          const details = document.createElement('details');
+          const title = document.createElement('summary'); title.textContent = source.title;
+          const extract = document.createElement('p'); extract.textContent = source.text;
+          details.append(title, extract);
+          if (source.url) { const link = document.createElement('a'); link.href = source.url; link.textContent = 'Abrir fuente'; details.append(link); }
+          el('sources').append(details);
+        }
+      } catch (error) { if (error.name !== 'AbortError') el('answer').textContent = error.message || 'No se pudo responder.'; }
+      finally { if (request === questionRequest) button.disabled = false; }
+    });
+    refresh();
+  </script>
+</body>
+</html>
