@@ -1,0 +1,10 @@
+**
+!requirements.txt
+!app/
+!app/**
+!data/
+!data/**
+!docs/
+!docs/kpis/
+!docs/kpis/**
+**/__pycache__/

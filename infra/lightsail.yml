@@ -1,0 +1,97 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Contenedor de KPI Claro y rol de despliegue de GitHub Actions.
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+Parameters:
+  GitHubRepository:
+    Type: String
+    AllowedPattern: '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+'
+  GitHubOidcSubject:
+    Type: String
+    Default: ''
+    Description: Subject excepcional de GitHub OIDC cuando el repositorio usa el formato con IDs.
+  ReuseGitHubOidcProvider:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+  ServiceName:
+    Type: String
+    Default: kpi-claro
+  Power:
+    Type: String
+    Default: nano
+    AllowedValues: [nano, micro]
+Conditions:
+  CreateProvider: !Equals [!Ref ReuseGitHubOidcProvider, 'false']
+  UseDefaultSubject: !Equals [!Ref GitHubOidcSubject, '']
+Resources:
+  Service:
+    Type: AWS::Lightsail::Container
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Aloja una demo docente en un nodo con un endpoint administrado.
+        must: [GitHub Actions controla las revisiones de la aplicación.]
+    Properties:
+      ServiceName: !Ref ServiceName
+      Power: !Ref Power
+      Scale: 1
+  GitHubProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateProvider
+    DeletionPolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: El proveedor OIDC puede compartirse con otros repositorios de la cuenta.
+        must: [Conservar el proveedor compartido al eliminar la pila.]
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+  DeploymentRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Permite publicar desde GitHub con credenciales temporales.
+        must: [Limitar la confianza al repositorio autorizado y a main.]
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal:
+              Federated: !If
+                - CreateProvider
+                - !GetAtt GitHubProvider.Arn
+                - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !If
+                  - UseDefaultSubject
+                  - !Sub 'repo:${GitHubRepository}:ref:refs/heads/main'
+                  - !Ref GitHubOidcSubject
+      Policies:
+        - PolicyName: DeployLightsail
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Resource: !GetAtt Service.ContainerArn
+                Action:
+                  - lightsail:CreateContainerServiceDeployment
+                  - lightsail:RegisterContainerImage
+              - Effect: Allow
+                Resource: '*'
+                Action:
+                  - lightsail:CreateContainerServiceRegistryLogin
+                  - lightsail:GetContainerAPIMetadata
+                  - lightsail:GetContainerImages
+                  - lightsail:GetContainerServices
+Outputs:
+  RoleArn:
+    Value: !GetAtt DeploymentRole.Arn
+  LightsailService:
+    Value: !Ref ServiceName
+  DemoUrl:
+    Value: !GetAtt Service.Url

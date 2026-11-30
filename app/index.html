@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KPI Claro</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #17243a; background: #f2f5f9; }
+    main { width: min(54rem, 92%); margin: 4rem auto; }
+    h1 { font-size: clamp(2.5rem, 6vw, 4rem); margin: .5rem 0; letter-spacing: -.06em; }
+    .report { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; margin: 2rem 0 1rem; }
+    .metric, section { background: white; border: 1px solid #d4deea; border-radius: 1rem; padding: 1.25rem; }
+    .metric strong { display: block; font-size: clamp(1.5rem, 4vw, 2rem); margin-top: .4rem; }
+    .difference { background: #17375a; color: white; }
+    section { margin-top: 1rem; }
+    section h2 { margin: 0 0 1rem; }
+    button { font: inherit; cursor: pointer; background: #135b87; color: white; padding: .65rem .9rem; border: 0; border-radius: .5rem; }
+    button:disabled { opacity: .65; cursor: wait; }
+    .table { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+    th, td { padding: .65rem; border-bottom: 1px solid #d4deea; }
+    summary { cursor: pointer; color: #135b87; }
+    details { margin: .65rem 0; }
+    textarea { box-sizing: border-box; display: block; width: 100%; font: inherit; border: 1px solid #a2afbf; border-radius: .5rem; padding: .75rem; margin: .5rem 0; }
+    #answer { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>KPI Claro</h1>
+    <p>Investiga la diferencia entre los reportes de una tienda ficticia.</p>
+    <div class="report" aria-label="Comparación de reportes">
+      <div class="metric">Pedidos brutos<strong id="gross">—</strong></div>
+      <div class="metric">Ventas netas<strong id="net">—</strong></div>
+      <div class="metric difference">Diferencia<strong id="difference">—</strong></div>
+    </div>
+    <button id="investigate" type="button" aria-expanded="false" aria-controls="orders" hidden>Investigar diferencia</button>
+    <p id="case-error" role="status"></p>
+    <section id="orders" hidden>
+      <h2>Conciliación por pedido</h2>
+      <div class="table"><table>
+        <thead><tr><th>Pedido</th><th>Bruto</th><th>Descuento</th><th>Devolución</th><th>Neto</th><th>Fuente</th></tr></thead>
+        <tbody id="order-rows"></tbody>
+      </table></div>
+    </section>
+    <section>
+      <h2>Consulta las reglas</h2>
+      <form id="ask">
+        <label for="examples">Consulta de ejemplo</label>
+        <select id="examples">
+          <option>¿Por qué P-103 todavía aporta a ventas netas?</option>
+          <option>¿Cómo se calculan las ventas netas?</option>
+          <option>¿Cuál fue el presupuesto publicitario de abril?</option>
+        </select>
+        <br>
+        <label for="question">Pregunta</label>
+        <textarea id="question" rows="2" maxlength="500" required>¿Por qué P-103 todavía aporta a ventas netas?</textarea>
+        <button type="submit">Consultar</button>
+      </form>
+      <p id="answer" role="status"></p>
+      <div id="answer-sources"></div>
+    </section>
+  </main>
+  <script>
+    const money = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN', maximumFractionDigits: 2 });
+    const soles = cents => money.format(cents / 100);
+    const byId = id => document.getElementById(id);
+
+    function sourceDetails(source) {
+      const details = document.createElement('details');
+      const title = document.createElement('summary');
+      const quote = document.createElement('p');
+      title.textContent = source.title;
+      quote.textContent = source.text;
+      details.append(title, quote);
+      if (source.url) {
+        const link = document.createElement('a');
+        link.href = source.url;
+        link.textContent = 'Ver en el repositorio';
+        details.append(link);
+      }
+      return details;
+    }
+
+    async function loadCase() {
+      const response = await fetch('/api/case');
+      if (!response.ok) throw new Error();
+      const scenario = await response.json();
+      byId('gross').textContent = soles(scenario.bruto);
+      byId('net').textContent = soles(scenario.neto);
+      byId('difference').textContent = soles(scenario.diferencia);
+      const sources = new Map(scenario.fuentes.map(source => [source.id, source]));
+      for (const order of scenario.pedidos) {
+        const row = byId('order-rows').insertRow();
+        for (const value of [order.id, soles(order.bruto), soles(order.descuento), soles(order.devolucion), soles(order.neto)]) {
+          row.insertCell().textContent = value;
+        }
+        row.insertCell().append(...order.fuentes.map(id => sourceDetails(sources.get(id))));
+      }
+      byId('investigate').hidden = false;
+    }
+
+    loadCase().catch(() => { byId('case-error').textContent = 'No se pudo cargar la conciliación.'; });
+    byId('investigate').addEventListener('click', event => {
+      const orders = byId('orders');
+      orders.hidden = !orders.hidden;
+      event.currentTarget.setAttribute('aria-expanded', String(!orders.hidden));
+    });
+    byId('examples').addEventListener('change', event => { byId('question').value = event.currentTarget.value; });
+    byId('ask').addEventListener('submit', async event => {
+      event.preventDefault();
+      const question = byId('question').value.trim();
+      if (!question) return;
+      const button = event.currentTarget.querySelector('button');
+      button.disabled = true;
+      byId('answer').textContent = 'Consultando documentos…';
+      byId('answer-sources').replaceChildren();
+      try {
+        const response = await fetch('/api/ask', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Revisa la consulta.');
+        byId('answer').textContent = result.answer;
+        byId('answer-sources').append(...result.sources.map(sourceDetails));
+      } catch (error) {
+        byId('answer').textContent = error instanceof TypeError ? 'La consulta no está disponible. Intenta de nuevo.' : error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

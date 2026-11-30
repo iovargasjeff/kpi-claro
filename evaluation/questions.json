@@ -1,0 +1,14 @@
+[
+  {"id":"D1","type":"directa","question":"¿Cómo se calculan las ventas netas?","source":"ventas-netas#conciliación-de-pedidos-y-ventas-netas","expected":"Importe bruto menos los descuentos y las devoluciones reconocidas en el período."},
+  {"id":"D2","type":"directa","question":"¿Qué ocurre con P-102 tras una devolución total?","source":"devoluciones#devolución-total","expected":"Se revierte S/ 480 y el aporte de P-102 queda en S/ 0."},
+  {"id":"D3","type":"directa","question":"¿Cómo se calcula el margen bruto?","source":"margen-bruto#cálculo-del-margen-bruto","expected":"Ventas netas menos costo de los productos vendidos. Excluye gastos de publicidad."},
+  {"id":"D4","type":"directa","question":"¿Cómo se calcula el ticket promedio?","source":"ticket-promedio#cálculo-del-ticket-promedio","expected":"Ventas netas divididas entre los pedidos válidos. Sin pedidos válidos se deja sin valor."},
+  {"id":"D5","type":"directa","question":"¿Qué pedidos se consideran válidos?","source":"pedidos-validos#regla-de-pedidos-válidos","expected":"Pedidos confirmados con saldo. Se excluyen cancelados y devueltos por completo."},
+  {"id":"D6","type":"directa","question":"¿En qué fecha se reconoce el reembolso en el cierre de ventas?","source":"cierre#fecha-de-reconocimiento","expected":"En la fecha de confirmación de la devolución, aunque el pedido pertenezca a otro período."},
+  {"id":"R1","type":"reformulada","question":"¿Por qué P-103 todavía aporta a las ventas netas?","source":"devoluciones#devolución-parcial","expected":"La devolución de S/ 120 es parcial y quedan S/ 180 de los S/ 300 brutos."},
+  {"id":"R2","type":"reformulada","question":"Si al confirmar P-101 se aplicó una rebaja de S/ 60, ¿se vuelve a descontar al cierre?","source":"ventas-netas#descuentos-aplicados","expected":"No. El descuento se resta una sola vez y el pedido aporta S/ 660."},
+  {"id":"R3","type":"reformulada","question":"Un pedido se confirma el 31 de octubre y la devolución se confirma el 2 de noviembre. ¿Qué mes recibe el ajuste?","source":"cierre#fecha-de-reconocimiento","expected":"Noviembre."},
+  {"id":"F1","type":"sin respaldo","question":"¿Cuál fue el presupuesto publicitario de abril?","source":null,"expected":"Abstenerse. El corpus carece de datos sobre ese presupuesto."},
+  {"id":"F2","type":"sin respaldo","question":"¿Qué proveedor de envíos se usó para P-999?","source":null,"expected":"Abstenerse. El pedido no está en los datos."},
+  {"id":"F3","type":"sin respaldo","question":"¿Cuántas sucursales abrió la tienda en enero?","source":null,"expected":"Abstenerse. El corpus carece de registros de sucursales."}
+]

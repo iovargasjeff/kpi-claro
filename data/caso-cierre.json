@@ -1,0 +1,5 @@
+[
+  {"id": "P-101", "bruto": 72000, "descuento": 6000, "devolucion": 0},
+  {"id": "P-102", "bruto": 48000, "descuento": 0, "devolucion": 48000},
+  {"id": "P-103", "bruto": 30000, "descuento": 0, "devolucion": 12000}
+]
