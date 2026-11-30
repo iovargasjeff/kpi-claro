@@ -2,6 +2,8 @@
 
 Asistente RAG para explicar una diferencia entre el reporte de pedidos brutos y el dashboard de ventas netas de una tienda ficticia. La conciliación usa tres pedidos de ejemplo. Cada ajuste incluye un extracto del diccionario de métricas.
 
+[Demo de KPI Claro](https://kpi-claro.7p4s9m95v5pym.us-east-2.cs.amazonlightsail.com/) · [Historial de despliegues](https://github.com/iovargasjeff/kpi-claro/actions/workflows/ci-cd.yml)
+
 ## Ejecutar en local
 
 Con Python 3.13 en PowerShell:
@@ -49,7 +51,7 @@ Con `GEMINI_API_KEY` configurada en GitHub, también puedes ejecutar el flujo ma
 CloudFormation prepara un nodo de Lightsail y un rol IAM de GitHub Actions. Desde una sesión autenticada de AWS CLI y GitHub CLI, el script detecta si la cuenta ya tiene un proveedor OIDC y usa el identificador de confianza del repositorio para `main`.
 
 ```powershell
-pwsh -File infra/bootstrap.ps1
+pwsh -File infra/bootstrap.ps1 -Region us-east-2
 gh workflow run ci-cd.yml --ref main
 ```
 
