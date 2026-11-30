@@ -6,6 +6,10 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      evaluate:
+        description: Ejecutar solo la comparación con Gemini real después de las pruebas
+        default: false
+        type: boolean
       rollback_image:
         description: Imagen de Lightsail de una revisión anterior (opcional)
         required: false
@@ -33,15 +37,19 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python -m evaluation.run
       - name: Comprobar la imagen
+        shell: bash
         run: |
           docker build -t kpi-claro:test .
-          docker run --name kpi-claro-test -d -e APP_REVISION=test -p 127.0.0.1:8080:8080 kpi-claro:test
-          curl --fail --silent --show-error --retry 12 --retry-connrefused http://127.0.0.1:8080/health | jq -e '.revision == "test"'
+          docker run --name kpi-claro-test -d --memory 512m -e APP_REVISION=test -p 127.0.0.1:8080:8080 kpi-claro:test
+          trap 'docker logs kpi-claro-test' ERR
+          curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors --retry-max-time 35 --max-time 5 \
+            http://127.0.0.1:8080/health | jq -e '.revision == "test"'
+          curl --fail --silent http://127.0.0.1:8080/api/case | jq -e '.diferencia == 66000 and (.fuentes | length == 3)'
           docker stats --no-stream kpi-claro-test
 
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AWS_ROLE_ARN != '' && vars.AWS_REGION != '' && vars.LIGHTSAIL_SERVICE != ''
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.evaluate && vars.AWS_ROLE_ARN != '' && vars.AWS_REGION != '' && vars.LIGHTSAIL_SERVICE != ''
     runs-on: ubuntu-latest
     timeout-minutes: 25
     concurrency:
@@ -70,3 +78,30 @@ jobs:
           ROLLBACK_IMAGE: ${{ inputs.rollback_image }}
           ROLLBACK_REVISION: ${{ inputs.rollback_revision }}
         run: bash infra/deploy.sh
+
+  evaluate:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.evaluate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065b # v5
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Comparar variantes
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python -m evaluation.run --generate
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: evaluacion-gemini
+          path: evaluation/results.local.json
+          if-no-files-found: warn
+          retention-days: 14

@@ -15,7 +15,7 @@ if [[ -n "${ROLLBACK_IMAGE:-}" || -n "${ROLLBACK_REVISION:-}" ]]; then
 else
     revision=$GITHUB_SHA
     label="git-$revision"
-    docker build --platform linux/amd64 -t "kpi-claro:$revision" .
+    docker build --platform linux/amd64 --provenance=false -t "kpi-claro:$revision" .
     aws lightsail push-container-image --service-name "$SERVICE" --label "$label" --image "kpi-claro:$revision"
     image=$(aws lightsail get-container-images --service-name "$SERVICE" --output json |
         jq -er --arg prefix ":$SERVICE.$label." '[.containerImages[] | select(.image | startswith($prefix))] | max_by(.createdAt) | .image')

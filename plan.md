@@ -32,20 +32,20 @@ La app calcula estos importes en Python a partir de un archivo JSON con los tres
 
 ### 1. Crear el repositorio público
 
-- [ ] Elegir la cuenta u organización de GitHub, crear `kpi-claro` con visibilidad pública e invitar a los integrantes.
-- [ ] Inicializar `main` con `README.md`, `.gitignore`, `.env.example` con valores de ejemplo y la licencia acordada por el equipo. Documentar el objetivo y el arranque local.
+- [x] Crear [iovargasjeff/kpi-claro](https://github.com/iovargasjeff/kpi-claro) con visibilidad pública e inicializar `main` con `README.md`, `.gitignore`, `.env.example` e instrucciones de arranque.
+- [ ] Invitar a los integrantes y agregar la licencia que acuerde el equipo.
 - [ ] Organizar el trabajo en ramas y pull requests. Reservar `app/` para la aplicación, `docs/kpis/` para el corpus, `tests/` para la evaluación y `.github/workflows/` para la automatización.
 
 ### 2. Desarrollar la aplicación
 
-- [ ] Escribir el corpus y el archivo de pedidos. Definir qué regla documentada respalda cada ajuste y fijar los resultados esperados antes de ajustar la búsqueda. Dar a cada sección un identificador estable y enlazable.
-- [ ] Implementar la conciliación del caso y el flujo **Investigar diferencia**. Mostrar el detalle calculado al abrir la investigación y usar el RAG para explicar las reglas que lo sustentan.
-- [ ] Implementar la recuperación y después integrar Gemini. Validar las referencias en el servidor y manejar los casos de contexto insuficiente, tiempo de espera y cuota agotada.
-- [ ] Implementar la página y contenerizarla. Limitar el tamaño de las preguntas y la frecuencia de solicitudes para la demo pública.
+- [x] Escribir el corpus y el archivo de pedidos. Dar a cada sección un identificador estable y enlazable.
+- [x] Implementar la conciliación del caso y el flujo **Investigar diferencia**, con las reglas que sustentan los ajustes.
+- [x] Implementar la recuperación y la integración con Gemini. Validar referencias y manejar contexto insuficiente, errores de conexión y cuota agotada.
+- [x] Implementar la página y contenerizarla. Limitar el tamaño de las preguntas y la frecuencia de generación.
 
 ### 3. Evaluar el resultado
 
-- [ ] Preparar 12 consultas. Incluir seis directas, tres reformuladas y tres sin respaldo documental. Registrar cuántas de las nueve consultas con respuesta recuperan la sección esperada entre los tres primeros resultados.
+- [x] Preparar 12 consultas. El índice recuperó la sección esperada entre los tres primeros resultados en 9 de 9 consultas respondibles y descartó candidatos en 3 de 3 consultas sin respaldo.
 - [ ] Verificar que pedidos y ajustes cuadren con los dos reportes, incluidos los casos de devolución total y parcial. Comprobar que cada ajuste abre su fuente y que las explicaciones coinciden con los importes calculados.
 - [ ] Verificar que las citas sostengan las respuestas y que los tres casos sin respaldo se abstengan. Ejecutar las pruebas en GitHub Actions con el generador simulado y probar manualmente al menos una respuesta con Gemini real.
 - [ ] Comparar Gemini con y sin documentos sobre las mismas 12 consultas. Dar a ambas variantes el mismo detalle calculado del caso y la misma pauta de evaluación. Permitir que la variante sin documentos responda con su conocimiento general y registrar si acierta las reglas de esta tienda o hace suposiciones. Medir exactitud y abstenciones en ambas variantes y comprobar si las citas del RAG respaldan lo afirmado. Publicar la tabla de resultados y un ejemplo representativo en el README.
