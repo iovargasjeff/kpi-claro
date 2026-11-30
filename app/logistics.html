@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KPI Claro · Entregas Olist</title>
   <style>
-    :root { font-family: system-ui, sans-serif; color: #183330; background: #f2f6f3; --ink: #173833; --accent: #196b55; --line: #d9e5dd; --muted: #45645d; }
+    :root { font-family: system-ui, sans-serif; color: #183330; background: #f2f6f3; scrollbar-gutter: stable; --ink: #173833; --accent: #196b55; --line: #d9e5dd; --muted: #45645d; }
     * { box-sizing: border-box; }
     body { margin: 0; }
     a { color: #17624e; text-underline-offset: .2em; }
@@ -19,12 +19,13 @@
     main { padding: 1.25rem 0 3rem; }
     .panel, .metric, .filters { background: #fff; border: 1px solid var(--line); border-radius: .85rem; }
     .filters { display: flex; flex-wrap: wrap; gap: .9rem; padding: .9rem; margin-bottom: 1rem; }
-    .filters label { flex: 1 1 10rem; }
+    .filters label { flex: 1 1 10rem; min-width: 0; }
     label { display: grid; gap: .35rem; font-size: .9rem; font-weight: 600; }
     select, textarea { width: 100%; color: inherit; background: white; border: 1px solid #9bb4a7; border-radius: .45rem; padding: .55rem; font: inherit; }
     textarea { resize: vertical; min-height: 4.5rem; }
     button { cursor: pointer; font: inherit; color: white; background: var(--accent); border: 0; border-radius: .45rem; padding: .57rem .8rem; }
-    button:disabled { cursor: wait; opacity: .6; }
+    button:disabled { cursor: default; opacity: .6; }
+    #dashboard-status { min-height: 1.25rem; line-height: 1.25rem; margin: .4rem 0 .8rem; color: var(--muted); font-size: .82rem; }
     [aria-pressed="true"] { outline: 2px solid #154738; outline-offset: 2px; }
     .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
     .metric { padding: .95rem; }
@@ -33,7 +34,7 @@
     .panel { padding: 1.1rem; margin-top: 1rem; }
     .panel > p, .note { color: var(--muted); margin: .35rem 0 .85rem; font-size: .9rem; }
     #chart-scroll, .table-scroll { overflow-x: auto; }
-    #chart { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(2.65rem, 1fr); gap: .15rem; min-width: max-content; padding: .3rem .25rem .4rem; }
+    #chart { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(2.65rem, 1fr); gap: .15rem; min-width: max-content; min-height: 9.5rem; padding: .3rem .25rem .4rem; }
     #chart button { background: transparent; color: var(--ink); border-radius: .2rem; padding: 0 .15rem .25rem; font-size: .72rem; display: grid; justify-items: stretch; gap: .3rem; white-space: nowrap; }
     #chart .track { height: 6rem; display: flex; align-items: end; }
     #chart .bar { width: 100%; background: #a7cbb8; border-radius: .25rem .25rem 0 0; min-height: 2px; }
@@ -42,12 +43,16 @@
     table { border-collapse: collapse; width: 100%; white-space: nowrap; font-size: .92rem; }
     th, td { border-bottom: 1px solid var(--line); padding: .6rem; text-align: right; font-variant-numeric: tabular-nums; }
     th:first-child, td:first-child { text-align: left; }
+    .summary-table { min-height: 16.5rem; }
+    .stage-table { min-height: 8.25rem; }
+    .summary-table tr, .stage-table tr { height: 2.75rem; }
     .state-link { padding: .1rem; background: transparent; color: #17624e; text-decoration: underline; }
     .examples { display: flex; flex-wrap: wrap; gap: .45rem; margin: .7rem 0 1rem; }
     .examples button { background: #e8f2ec; color: #194b3f; font-size: .83rem; }
     #ask > button { margin-top: .6rem; }
     #answer { white-space: pre-wrap; }
-    #mode { color: #45645d; font-size: .85rem; font-weight: 600; }
+    #mode { min-height: 1.25rem; color: #45645d; font-size: .85rem; font-weight: 600; }
+    #timeline-note, #group-note { min-height: 2.5rem; }
     details { margin: .6rem 0; }
     summary { color: #17624e; cursor: pointer; }
     footer { margin-top: 1.2rem; font-size: .84rem; color: var(--muted); }
@@ -69,11 +74,11 @@
       <label>Destino<select id="state" disabled></select></label>
     </div>
     <p id="dashboard-status" role="status">Cargando indicadores…</p>
-    <div id="dashboard" hidden>
+    <div id="dashboard" aria-busy="true">
       <div class="metrics">
-        <div class="metric"><span>Tasa en el mes base</span><strong id="before-rate"></strong><span id="before-count"></span></div>
-        <div class="metric"><span>Tasa en el mes de análisis</span><strong id="after-rate"></strong><span id="after-count"></span></div>
-        <div class="metric"><span>Cambio en pedidos tardíos</span><strong id="delta"></strong><span id="rate-gap"></span></div>
+        <div class="metric"><span>Tasa en el mes base</span><strong id="before-rate">—</strong><span id="before-count">Entregas del mes base</span></div>
+        <div class="metric"><span>Tasa en el mes de análisis</span><strong id="after-rate">—</strong><span id="after-count">Entregas del mes de análisis</span></div>
+        <div class="metric"><span>Cambio en pedidos tardíos</span><strong id="delta">—</strong><span id="rate-gap">Puntos porcentuales</span></div>
       </div>
       <section class="panel">
         <h2>Tasa de retraso por mes de compra</h2>
@@ -83,7 +88,7 @@
       <section class="panel">
         <h2>Qué estados movieron el total de Brasil</h2>
         <p>Ordenado por aporte al cambio en la dirección nacional. Pulsa un estado para revisar sus indicadores.</p>
-        <div class="table-scroll"><table>
+        <div class="table-scroll summary-table"><table>
           <thead><tr><th>Estado de destino</th><th>Tardíos · base</th><th>Tardíos · análisis</th><th>Cambio</th><th>Tasa · análisis</th></tr></thead>
           <tbody id="destinations"></tbody>
         </table></div>
@@ -97,7 +102,7 @@
       <section class="panel">
         <h2>Tiempos y calificaciones</h2>
         <p id="group-note"></p>
-        <div class="table-scroll"><table>
+        <div class="table-scroll stage-table"><table>
           <thead><tr><th>Grupo</th><th>Preparación mediana</th><th>Tránsito mediano</th><th>Pedidos con fechas válidas</th><th>Reseñas de 1 o 2 estrellas</th></tr></thead>
           <tbody id="groups"></tbody>
         </table></div>
@@ -112,7 +117,7 @@
         </div>
         <form id="ask">
           <label for="question">Consulta<textarea id="question" rows="2" maxlength="500" required>¿Qué estados aportaron al cambio?</textarea></label>
-          <button type="submit">Consultar</button>
+          <button type="submit" disabled>Consultar</button>
         </form>
         <p id="mode"></p>
         <p id="answer" role="status"></p>
@@ -132,9 +137,15 @@
     const signed = value => `${value > 0 ? '+' : ''}${number.format(value)}`;
     let dashboardRequest;
     let questionRequest;
+    let selectedChartMonth;
     function options(id, values, selected) {
-      el(id).replaceChildren(...values.map(([value, label]) => new Option(label, value, false, value === selected)));
-      el(id).disabled = false;
+      const select = el(id);
+      if (select.length !== values.length || values.some(([value, label], index) =>
+        select.options[index].value !== value || select.options[index].text !== label)) {
+        select.replaceChildren(...values.map(([value, label]) => new Option(label, value)));
+      }
+      select.value = selected;
+      select.disabled = false;
     }
     function choose(id, value) {
       if (selection[id] === value) return;
@@ -151,13 +162,17 @@
       tbody.append(row);
     }
     function fillDestinations(id, data) {
-      el(id).replaceChildren();
+      const tbody = el(id);
+      const focusedState = tbody.contains(document.activeElement) ? document.activeElement.dataset.state : null;
+      tbody.replaceChildren();
       for (const row of data) {
         const link = document.createElement('button');
         link.type = 'button'; link.className = 'state-link'; link.textContent = row.name;
+        link.dataset.state = row.state;
         link.setAttribute('aria-pressed', String(selection.state === row.state));
         link.addEventListener('click', () => choose('state', row.state));
-        appendRow(el(id), [link, number.format(row.before_late), number.format(row.after_late), signed(row.delta), rate(row.rate)]);
+        appendRow(tbody, [link, number.format(row.before_late), number.format(row.after_late), signed(row.delta), rate(row.rate)]);
+        if (row.state === focusedState) link.focus({ preventScroll: true });
       }
     }
     function render(data) {
@@ -173,10 +188,15 @@
       el('rate-gap').textContent = current.rate === null || baseline.rate === null ? 'Sin tasa comparable' : `${signed(current.rate - baseline.rate)} puntos porcentuales`;
       el('timeline-note').textContent = `${data.state_name}. Selecciona una barra posterior al mes base para cambiar el mes de análisis.`;
       const scale = Math.max(...timeline.map(row => row.rate), 1);
-      el('chart').replaceChildren(...timeline.map(row => {
+      const chart = el('chart');
+      const focusedMonth = chart.contains(document.activeElement) ? document.activeElement.dataset.month : null;
+      const chartScroll = el('chart-scroll');
+      const scrollLeft = chartScroll.scrollLeft;
+      chart.replaceChildren(...timeline.map(row => {
         const button = document.createElement('button');
         button.type = 'button';
         button.disabled = row.month <= selection.baseline;
+        button.dataset.month = row.month;
         button.dataset.period = row.month === selection.current ? 'analysis' : row.month === selection.baseline ? 'base' : '';
         button.setAttribute('aria-label', `${monthName(row.month)} · ${rate(row.rate)}`);
         button.setAttribute('aria-pressed', String(row.month === selection.current));
@@ -188,6 +208,19 @@
         button.addEventListener('click', () => choose('current', row.month));
         return button;
       }));
+      chartScroll.scrollLeft = scrollLeft;
+      if (focusedMonth) chart.querySelector(`[data-month="${focusedMonth}"]`)?.focus({ preventScroll: true });
+      if (selectedChartMonth !== current.month) {
+        const active = chart.querySelector('[data-period="analysis"]');
+        if (active) {
+          const bar = active.getBoundingClientRect();
+          const frame = chartScroll.getBoundingClientRect();
+          if (bar.left < frame.left || bar.right > frame.right) {
+            chartScroll.scrollLeft += bar.left - frame.left - (chartScroll.clientWidth - bar.width) / 2;
+          }
+        }
+        selectedChartMonth = current.month;
+      }
       const total = destinations.reduce((sum, row) => sum + row.delta, 0);
       const ranked = total < 0 ? [...destinations].sort((a,b) => a.delta - b.delta) : destinations;
       fillDestinations('destinations', ranked.slice(0, 5));
@@ -202,18 +235,20 @@
     async function refresh() {
       dashboardRequest?.abort(); questionRequest?.abort();
       const request = new AbortController(); dashboardRequest = request;
-      el('answer').textContent = ''; el('mode').textContent = ''; el('sources').replaceChildren();
+      if (el('answer').textContent) el('mode').textContent = 'Respuesta de los filtros anteriores';
+      else el('mode').textContent = '';
+      el('dashboard').setAttribute('aria-busy', 'true');
       el('dashboard-status').textContent = 'Actualizando indicadores…';
       try {
         const response = await fetch(`/api/logistics?${new URLSearchParams(selection)}`, { signal: request.signal });
         const data = await response.json();
+        if (request !== dashboardRequest) return;
         if (!response.ok) throw new Error(data.detail);
         render(data);
-        el('dashboard').hidden = false; el('dashboard-status').textContent = '';
-        const chart = el('chart-scroll');
-        const active = el('chart').querySelector('[data-period="analysis"]');
-        if (active) chart.scrollLeft += active.getBoundingClientRect().left - chart.getBoundingClientRect().left - chart.clientWidth / 2;
+        el('dashboard-status').textContent = '';
+        el('ask').querySelector('button').disabled = false;
       } catch (error) { if (error.name !== 'AbortError') el('dashboard-status').textContent = error.message || 'No se pudo cargar el panel.'; }
+      finally { if (request === dashboardRequest) el('dashboard').setAttribute('aria-busy', 'false'); }
     }
     for (const id of Object.keys(selection)) el(id).addEventListener('change', event => choose(id, event.target.value));
     for (const button of document.querySelectorAll('.examples button')) button.addEventListener('click', () => {
@@ -225,14 +260,16 @@
       if (!question) return;
       const button = event.currentTarget.querySelector('button');
       questionRequest?.abort(); const request = new AbortController(); questionRequest = request;
-      button.disabled = true; el('mode').textContent = ''; el('sources').replaceChildren(); el('answer').textContent = 'Buscando evidencia…';
+      button.disabled = true; el('mode').textContent = 'Buscando evidencia…';
       try {
         const response = await fetch('/api/logistics/ask', { method: 'POST', signal: request.signal,
           headers: {'Content-Type':'application/json'}, body: JSON.stringify({question, ...selection}) });
         const data = await response.json();
+        if (request.signal.aborted) return;
         if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Revisa la consulta.');
         el('mode').textContent = data.mode === 'rag' ? 'Explicación generada con fuentes' : data.mode === 'calculated' ? 'Resumen de los datos · Gemini sin configurar' : '';
         el('answer').textContent = data.answer;
+        el('sources').replaceChildren();
         for (const source of data.sources) {
           const details = document.createElement('details');
           const title = document.createElement('summary'); title.textContent = source.title;
@@ -241,7 +278,7 @@
           if (source.url) { const link = document.createElement('a'); link.href = source.url; link.textContent = 'Abrir fuente'; details.append(link); }
           el('sources').append(details);
         }
-      } catch (error) { if (error.name !== 'AbortError') el('answer').textContent = error.message || 'No se pudo responder.'; }
+      } catch (error) { if (error.name !== 'AbortError') el('mode').textContent = error.message || 'No se pudo responder.'; }
       finally { if (request === questionRequest) button.disabled = false; }
     });
     refresh();
