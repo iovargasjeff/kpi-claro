@@ -42,17 +42,17 @@ Por ejemplo, para P-103 la primera fuente recuperada es [Devolución parcial](do
 
 `--generate` ejecuta las dos variantes con el mismo modelo y los mismos datos numéricos. Las respuestas quedan en `evaluation/results.local.json`, junto con campos para revisar exactitud y respaldo documental. Para las preguntas fuera del corpus, una abstención correcta cuenta como acierto. En las preguntas respondibles, contrasta las afirmaciones y los montos con la pauta. Revisa por separado si cada fuente citada contiene la regla que justifica la respuesta.
 
+Con `GEMINI_API_KEY` configurada en GitHub, también puedes ejecutar el flujo manualmente con la opción `evaluate` y descargar el artefacto `evaluacion-gemini` desde el resultado de GitHub Actions.
+
 ## Despliegue en AWS
 
-CloudFormation prepara un nodo de Lightsail y un rol IAM de GitHub Actions. La pila acepta reutilizar el proveedor OIDC de GitHub si ya existe en la cuenta. Despliega desde una sesión AWS autenticada. El siguiente ejemplo reutiliza un proveedor existente.
+CloudFormation prepara un nodo de Lightsail y un rol IAM de GitHub Actions. Desde una sesión autenticada de AWS CLI y GitHub CLI, el script detecta si la cuenta ya tiene un proveedor OIDC y usa el identificador de confianza del repositorio para `main`.
 
 ```powershell
-aws cloudformation deploy --region us-east-1 --stack-name kpi-claro --template-file infra/lightsail.yml --capabilities CAPABILITY_IAM --parameter-overrides GitHubRepository=iovargasjeff/kpi-claro ReuseGitHubOidcProvider=true
-aws cloudformation describe-stacks --region us-east-1 --stack-name kpi-claro --query 'Stacks[0].Outputs' --output table
+pwsh -File infra/bootstrap.ps1
+gh workflow run ci-cd.yml --ref main
 ```
 
-Si la cuenta carece del proveedor OIDC, usa `ReuseGitHubOidcProvider=false`. La confianza predeterminada usa `repo:PROPIETARIO/REPOSITORIO:ref:refs/heads/main`. Si el repositorio usa el formato de GitHub con IDs, proporciona el `GitHubOidcSubject` exacto con esa misma restricción de rama.
-
-En GitHub Actions configura las variables `AWS_REGION`, `AWS_ROLE_ARN` y `LIGHTSAIL_SERVICE` con la región y los valores de la pila. Guarda la clave en el secreto `GEMINI_API_KEY`. Puedes definir `GEMINI_MODEL` como variable. Tras pasar CI, un cambio en `main` publica una imagen nueva y comprueba que `/health` devuelve el SHA esperado. La URL pública y las referencias de imagen quedan en el resumen del trabajo de despliegue.
+El script configura `AWS_REGION`, `AWS_ROLE_ARN` y `LIGHTSAIL_SERVICE` en GitHub. Guarda la clave de Gemini como secreto `GEMINI_API_KEY` antes de lanzar el flujo si quieres habilitar la generación. Después de CI, los cambios en `main` publican una imagen y comprueban que `/health` devuelve el SHA esperado. La URL pública y las referencias de imagen quedan en el resumen del trabajo de despliegue.
 
 Para revertir, ejecuta manualmente el flujo desde `main` con la referencia de la imagen anterior y el SHA completo de su commit. El flujo comprueba que la revisión elegida queda activa mediante la misma prueba HTTPS. El límite local de generación es de 8 consultas por minuto y 120 por día por proceso, para la demo de un nodo.
